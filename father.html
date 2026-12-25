@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>爸爸血壓紀錄</title>
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --card: #ffffff;
+      --text: #111827;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --border: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 24px;
+      padding: 20px;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    }
+    h1 {
+      font-size: 36px;
+      margin: 0 0 12px;
+      text-align: center;
+    }
+    .name-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .name-badge {
+      font-size: 28px;
+      font-weight: 700;
+      color: #0f766e;
+      background: #f0fdfa;
+      border: 2px solid #0f766e;
+      border-radius: 12px;
+      padding: 6px 16px;
+    }
+    .btn-mini {
+      font-size: 22px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 2px solid #475569;
+      background: #fff;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .today-banner {
+      background: #f1f5f9;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 26px;
+      font-weight: 700;
+      text-align: center;
+      color: #0f172a;
+      margin-bottom: 22px;
+    }
+    .field { margin-bottom: 20px; }
+    label {
+      display: block;
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    input {
+      width: 100%;
+      font-size: 32px;
+      padding: 14px 16px;
+      border: 3px solid var(--border);
+      border-radius: 14px;
+    }
+    .btn {
+      width: 100%;
+      font-size: 30px;
+      font-weight: 700;
+      padding: 18px;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .btn-save { background: var(--primary); color: #fff; }
+    .btn-save:hover { background: var(--primary-hover); }
+    .btn-list { background: #1d4ed8; color: #fff; }
+    .btn-csv { background: #0f766e; color: #fff; }
+    .btn-warn { background: #b45309; color: #fff; }
+    .status {
+      margin-top: 16px;
+      font-size: 24px;
+      text-align: center;
+      min-height: 36px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 720px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 24px;
+      padding: 28px;
+      border: 4px solid #1d4ed8;
+    }
+    .modal h2 {
+      font-size: 34px;
+      margin: 0 0 12px;
+      color: #1d4ed8;
+      text-align: center;
+    }
+    .modal-note {
+      font-size: 22px;
+      color: #475569;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .record-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 26px;
+      margin-bottom: 20px;
+    }
+    .record-table th,
+    .record-table td {
+      border: 2px solid #cbd5e1;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .record-table th {
+      background: #eff6ff;
+      color: #0f172a;
+      font-weight: 800;
+    }
+    .record-table tr.alert-row td {
+      background: #fef2f2;
+      color: #b91c1c;
+      font-weight: 800;
+    }
+    .empty-msg {
+      font-size: 28px;
+      text-align: center;
+      padding: 28px 12px;
+      color: #475569;
+      background: #f8fafc;
+      border-radius: 16px;
+      margin-bottom: 20px;
+    }
+    .btn-close {
+      background: #0f172a;
+      color: #fff;
+      font-size: 30px;
+      font-weight: 700;
+      padding: 16px;
+      border-radius: 14px;
+      width: 100%;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 id="pageTitle">🩺 爸爸血壓紀錄</h1>
+    <div class="name-row">
+      <div class="name-badge" id="profileNameBadge">爸爸</div>
+      <button type="button" class="btn-mini" onclick="editProfileName()">修改姓名</button>
+    </div>
+    <div class="today-banner" id="todayBanner">今天日期：載入中...</div>
+
+    <div class="field">
+      <label for="systolic">收縮壓（高壓）</label>
+      <input type="number" id="systolic" inputmode="numeric" placeholder="例如 125" min="50" max="280" />
+    </div>
+
+    <div class="field">
+      <label for="diastolic">舒張壓（低壓）</label>
+      <input type="number" id="diastolic" inputmode="numeric" placeholder="例如 80" min="30" max="180" />
+    </div>
+
+    <button class="btn btn-save" id="saveBtn" onclick="saveRecord()">儲存血壓</button>
+    <button class="btn btn-list" onclick="openTwoWeeksList()">前兩週紀錄</button>
+    <button class="btn btn-csv" onclick="exportAllCsv()">匯出全部紀錄</button>
+    <button class="btn btn-warn" onclick="openThresholdModal()">設定警示值</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <!-- 彈出視窗：前兩週紀錄 -->
+  <div class="modal-backdrop" id="listModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h2 id="listModalTitle">前兩週紀錄</h2>
+      <div class="modal-note" id="listMeta"></div>
+      <div id="listBody"></div>
+      <button class="btn-close" onclick="closeListModal()">知道了，關閉</button>
+    </div>
+  </div>
+
+  <!-- 彈出視窗：設定警示值 -->
+  <div class="modal-backdrop" id="thresholdModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h2>設定警示值</h2>
+      <div class="field" style="text-align:left;">
+        <label for="warnSysInput">收縮壓上限（預設 130）</label>
+        <input type="number" id="warnSysInput" inputmode="numeric" min="80" max="250" />
+      </div>
+      <div class="field" style="text-align:left;">
+        <label for="warnDiaInput">舒張壓上限（預設 85）</label>
+        <input type="number" id="warnDiaInput" inputmode="numeric" min="50" max="150" />
+      </div>
+      <button class="btn btn-save" onclick="saveThresholds()">儲存警示值</button>
+      <button class="btn btn-list" onclick="resetThresholds()">恢復預設（130 / 85）</button>
+      <button class="btn-close" style="margin-top:12px;" onclick="closeThresholdModal()">取消</button>
+    </div>
+  </div>
+
+  <script>
+    // 請填入你的 Google Apps Script Web App URL 與對應的 Google Sheet ID
+    const API_URL = 'https://script.google.com/macros/s/AKfycbz5ypu6kxy9Ctqwdl0ZZlBPvQK2JZwZ0P2V7VGLxHhkK3LG7uvQUVpJYnNyHDyO1V4y/exec';
+    const SHEET_ID = '1UQCCgkiSb8SkcQkF0i5FHdXAvl6G871VTPbL2lpiPn8';
+
+    const ROLE_KEY = 'father';
+    const DEFAULT_NAME = '阿木';
+    const NAME_KEY = `bp_name_${ROLE_KEY}_v1`;
+    const THRESHOLD_KEY = `bp_thresholds_${ROLE_KEY}_v1`;
+    const DEFAULT_THRESHOLDS = { systolic: 130, diastolic: 85 };
+
+    function getLocalTodayString() {
+      const now = new Date();
+      const offsetMs = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
+    }
+
+    function updateTodayBanner() {
+      const today = getLocalTodayString();
+      document.getElementById('todayBanner').textContent = `今天日期：${today}（自動抓取）`;
+    }
+
+    function getProfileName() {
+      const saved = (localStorage.getItem(NAME_KEY) || '').trim();
+      return saved || DEFAULT_NAME;
+    }
+
+    function applyProfileName() {
+      const name = getProfileName();
+      document.getElementById('profileNameBadge').textContent = name;
+      document.getElementById('pageTitle').textContent = `🩺 ${name}血壓紀錄`;
+      document.getElementById('listModalTitle').textContent = `${name}｜前兩週紀錄`;
+      document.title = `${name}血壓紀錄`;
+    }
+
+    function editProfileName() {
+      const current = getProfileName();
+      const input = prompt('請輸入姓名或稱呼：', current);
+      if (input === null) return;
+      const trimmed = input.trim();
+      if (!trimmed) {
+        alert('姓名不能為空白');
+        return;
+      }
+      localStorage.setItem(NAME_KEY, trimmed);
+      applyProfileName();
+      document.getElementById('status').textContent = `✅ 已更新姓名為「${trimmed}」`;
+    }
+
+    function getThresholds() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(THRESHOLD_KEY) || 'null');
+        const sys = Number(raw?.systolic);
+        const dia = Number(raw?.diastolic);
+        return {
+          systolic: sys > 0 ? sys : DEFAULT_THRESHOLDS.systolic,
+          diastolic: dia > 0 ? dia : DEFAULT_THRESHOLDS.diastolic,
+        };
+      } catch {
+        return { ...DEFAULT_THRESHOLDS };
+      }
+    }
+
+    function openThresholdModal() {
+      const t = getThresholds();
+      document.getElementById('warnSysInput').value = t.systolic;
+      document.getElementById('warnDiaInput').value = t.diastolic;
+      document.getElementById('thresholdModal').classList.add('show');
+    }
+
+    function closeThresholdModal() {
+      document.getElementById('thresholdModal').classList.remove('show');
+    }
+
+    function saveThresholds() {
+      const sys = Number(document.getElementById('warnSysInput').value);
+      const dia = Number(document.getElementById('warnDiaInput').value);
+      if (!sys || !dia || sys <= dia) {
+        alert('請輸入合理的數值（收縮壓需大於舒張壓）');
+        return;
+      }
+      localStorage.setItem(THRESHOLD_KEY, JSON.stringify({ systolic: sys, diastolic: dia }));
+      closeThresholdModal();
+      document.getElementById('status').textContent = `✅ 已更新警示值：高壓 > ${sys}、低壓 > ${dia}`;
+    }
+
+    function resetThresholds() {
+      localStorage.setItem(THRESHOLD_KEY, JSON.stringify(DEFAULT_THRESHOLDS));
+      openThresholdModal();
+    }
+
+    applyProfileName();
+    updateTodayBanner();
+
+    async function fetchRecords() {
+      const url = `${API_URL}?sheetId=${encodeURIComponent(SHEET_ID)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || '讀取失敗');
+      return data.records || [];
+    }
+
+    async function saveRecord() {
+      const date = getLocalTodayString();
+      updateTodayBanner();
+
+      const systolic = Number(document.getElementById('systolic').value);
+      const diastolic = Number(document.getElementById('diastolic').value);
+      const statusEl = document.getElementById('status');
+      const saveBtn = document.getElementById('saveBtn');
+
+      if (!systolic || !diastolic) {
+        statusEl.textContent = '⚠️ 請先填寫收縮壓與舒張壓';
+        return;
+      }
+
+      saveBtn.disabled = true;
+      statusEl.textContent = '儲存中...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ sheetId: SHEET_ID, date, systolic, diastolic }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || '儲存失敗');
+
+        document.getElementById('systolic').value = '';
+        document.getElementById('diastolic').value = '';
+        statusEl.textContent = `✅ 已儲存（${date}）！正在更新前兩週紀錄...`;
+        await openTwoWeeksList();
+      } catch (err) {
+        statusEl.textContent = '❌ 儲存失敗：' + err.message;
+      } finally {
+        saveBtn.disabled = false;
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    async function openTwoWeeksList() {
+      const statusEl = document.getElementById('status');
+      try {
+        const records = await fetchRecords();
+
+        const cutoff = new Date();
+        cutoff.setHours(0, 0, 0, 0);
+        cutoff.setDate(cutoff.getDate() - 13);
+
+        const twoWeeks = records
+          .filter(r => {
+            const d = new Date(r.date + 'T00:00:00');
+            return !isNaN(d.getTime()) && d >= cutoff;
+          })
+          .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+        const thresholds = getThresholds();
+        const metaEl = document.getElementById('listMeta');
+        const bodyEl = document.getElementById('listBody');
+
+        metaEl.textContent = `近 14 天共 ${twoWeeks.length} 筆（警示門檻：高壓 > ${thresholds.systolic} / 低壓 > ${thresholds.diastolic}）`;
+
+        if (twoWeeks.length === 0) {
+          bodyEl.innerHTML = '<div class="empty-msg">近兩週尚無血壓紀錄</div>';
+        } else {
+          const rowsHtml = twoWeeks.map(r => {
+            const sys = Number(r.systolic);
+            const dia = Number(r.diastolic);
+            const isAlert = sys > thresholds.systolic || dia > thresholds.diastolic;
+            return `
+              <tr class="${isAlert ? 'alert-row' : ''}">
+                <td>${escapeHtml(r.date)}</td>
+                <td>${escapeHtml(sys)}</td>
+                <td>${escapeHtml(dia)}</td>
+              </tr>
+            `;
+          }).join('');
+
+          bodyEl.innerHTML = `
+            <table class="record-table">
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>收縮壓</th>
+                  <th>舒張壓</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          `;
+        }
+
+        document.getElementById('listModal').classList.add('show');
+        statusEl.textContent = '';
+      } catch (err) {
+        statusEl.textContent = '❌ 讀取紀錄失敗：' + err.message;
+      }
+    }
+
+    function closeListModal() {
+      document.getElementById('listModal').classList.remove('show');
+    }
+
+    function escapeCsvCell(value) {
+      const str = String(value ?? '');
+      return /[",\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+    }
+
+    async function exportAllCsv() {
+      const statusEl = document.getElementById('status');
+      statusEl.textContent = '正在準備匯出全部紀錄...';
+
+      try {
+        const records = await fetchRecords();
+        if (records.length === 0) {
+          statusEl.textContent = '⚠️ 目前沒有可匯出的紀錄';
+          return;
+        }
+
+        const name = getProfileName();
+        const header = ['姓名', '日期', '收縮壓', '舒張壓'];
+        const rows = records.map(r => [
+          escapeCsvCell(name),
+          escapeCsvCell(r.date),
+          escapeCsvCell(r.systolic),
+          escapeCsvCell(r.diastolic),
+        ].join(','));
+
+        const csvContent = '\uFEFF' + [header.join(','), ...rows].join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const blobUrl = URL.createObjectURL(blob);
+
+        const today = getLocalTodayString();
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `血壓紀錄_${name}_全部_${today}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(blobUrl);
+
+        statusEl.textContent = `✅ 已匯出全部 ${records.length} 筆 CSV`;
+      } catch (err) {
+        statusEl.textContent = '❌ 匯出失敗：' + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
