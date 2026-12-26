@@ -433,8 +433,7 @@
             const isAlert = sys > thresholds.systolic || dia > thresholds.diastolic;
             return `
               <tr class="${isAlert ? 'alert-row' : ''}">
-                <td>${escapeHtml(r.date)}</td>
-                <td>${escapeHtml(r.time || '--:--')}</td>
+                <td>${escapeHtml(`${r.date} ${r.time || ''}`.trim())}</td>
                 <td>${escapeHtml(sys)}</td>
                 <td>${escapeHtml(dia)}</td>
               </tr>
@@ -445,8 +444,7 @@
             <table class="record-table">
               <thead>
                 <tr>
-                  <th>日期</th>
-                  <th>時間</th>
+                  <th>日期時間</th>
                   <th>收縮壓</th>
                   <th>舒張壓</th>
                 </tr>
@@ -484,11 +482,10 @@
         }
 
         const name = getProfileName();
-        const header = ['姓名', '日期', '時間', '收縮壓', '舒張壓'];
+        const header = ['姓名', '日期時間', '收縮壓', '舒張壓'];
         const rows = records.map(r => [
           escapeCsvCell(name),
-          escapeCsvCell(r.date),
-          escapeCsvCell(r.time || ''),
+          escapeCsvCell(`${r.date} ${r.time || ''}`.trim()),
           escapeCsvCell(r.systolic),
           escapeCsvCell(r.diastolic),
         ].join(','));
