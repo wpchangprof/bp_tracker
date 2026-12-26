@@ -119,6 +119,33 @@
       z-index: 999;
     }
     .modal-backdrop.show { display: flex; }
+
+    .saved-modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 520px;
+      border-radius: 24px;
+      padding: 32px 24px;
+      border: 4px solid #0f766e;
+      text-align: center;
+    }
+    .saved-modal-box h2 {
+      font-size: 34px;
+      margin: 0 0 12px;
+      color: #0f766e;
+    }
+    .saved-detail {
+      font-size: 28px;
+      font-weight: 700;
+      color: #0f172a;
+      background: #f0fdfa;
+      border: 2px solid #99f6e4;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
     .modal {
       background: #fff;
       width: 100%;
@@ -210,6 +237,14 @@
     <button class="btn btn-csv" onclick="exportAllCsv()">匯出全部紀錄</button>
     <button class="btn btn-warn" onclick="openThresholdModal()">設定警示值</button>
     <div class="status" id="status"></div>
+  </div>
+
+  <div class="modal-backdrop" id="savedModal" role="dialog" aria-modal="true">
+    <div class="saved-modal-box">
+      <h2>✅ 已經儲存</h2>
+      <div class="saved-detail" id="savedModalDetail"></div>
+      <button class="btn-close" onclick="closeSavedModalAndShowList()">查看前兩週紀錄</button>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="listModal" role="dialog" aria-modal="true">
@@ -351,11 +386,39 @@
     applyProfileName();
     updateTodayBanner();
 
+
+    function openSavedModal(detailText) {
+      document.getElementById('savedModalDetail').textContent = detailText;
+      document.getElementById('savedModal').classList.add('show');
+    }
+
+    function closeSavedModal() {
+      document.getElementById('savedModal').classList.remove('show');
+    }
+
+    async function closeSavedModalAndShowList() {
+      closeSavedModal();
+      await openTwoWeeksList();
+    }
+
+    function parseRecordDayNumber(record) {
+      const raw = String(record?.date || '').trim();
+      const m = raw.match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+      if (!m) return null;
+      return Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
+    }
+
     async function fetchRecords() {
       const sep = API_URL.includes('?') ? '&' : '?';
       const url = `${API_URL}${sep}sheetId=${encodeURIComponent(SHEET_ID)}&_t=${Date.now()}`;
-      const res = await fetch(url, { cache: 'no-store' });
-      const data = await res.json();
+      const res = await fetch(url, { cache: 'no-store', redirect: 'follow' });
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error('回傳非 JSON（請確認 Apps Script 部署存取權限為「所有人」且已選新版本）');
+      }
       if (!data.ok) throw new Error(data.error || '讀取失敗');
       return data.records || [];
     }
@@ -383,13 +446,19 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ sheetId: SHEET_ID, date, time, systolic, diastolic }),
         });
-        const data = await res.json();
+        const postText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(postText);
+        } catch {
+          throw new Error('寫入回傳非 JSON（請確認 Apps Script 部署存取權限為「所有人」）');
+        }
         if (!data.ok) throw new Error(data.error || '儲存失敗');
 
         document.getElementById('systolic').value = '';
         document.getElementById('diastolic').value = '';
-        statusEl.textContent = `✅ 已儲存（${date} ${time}）！正在更新前兩週紀錄...`;
-        await openTwoWeeksList();
+        statusEl.textContent = `✅ 已儲存（${date} ${time}）`;
+        openSavedModal(`${date} ${time}\n收縮壓 ${systolic} / 舒張壓 ${diastolic}`);
       } catch (err) {
         statusEl.textContent = '❌ 儲存失敗：' + err.message;
       } finally {
@@ -413,7 +482,7 @@
 
         const twoWeeks = records
           .filter(r => {
-            const n = parseYmdToDayNumber(r.date);
+            const n = parseRecordDayNumber(r);
             return n !== null && (cutoffNum === null || n >= cutoffNum);
           })
           .sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`));
