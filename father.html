@@ -501,7 +501,7 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        URL.revokeObjectURL(blobUrl);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 
         statusEl.textContent = `✅ 已匯出全部 ${records.length} 筆 CSV`;
       } catch (err) {
