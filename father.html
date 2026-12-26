@@ -123,27 +123,18 @@
     .saved-modal-box {
       background: #fff;
       width: 100%;
-      max-width: 520px;
+      max-width: 420px;
       border-radius: 24px;
-      padding: 32px 24px;
-      border: 4px solid #0f766e;
+      padding: 44px 28px;
+      border: 5px solid #0f766e;
       text-align: center;
     }
-    .saved-modal-box h2 {
-      font-size: 34px;
-      margin: 0 0 12px;
+    .saved-only-text {
+      font-size: 56px;
+      font-weight: 900;
       color: #0f766e;
-    }
-    .saved-detail {
-      font-size: 28px;
-      font-weight: 700;
-      color: #0f172a;
-      background: #f0fdfa;
-      border: 2px solid #99f6e4;
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 20px;
-      line-height: 1.5;
+      letter-spacing: 4px;
+      margin-bottom: 28px;
     }
 
     .modal {
@@ -241,9 +232,8 @@
 
   <div class="modal-backdrop" id="savedModal" role="dialog" aria-modal="true">
     <div class="saved-modal-box">
-      <h2>✅ 已經儲存</h2>
-      <div class="saved-detail" id="savedModalDetail"></div>
-      <button class="btn-close" onclick="closeSavedModalAndShowList()">查看前兩週紀錄</button>
+      <div class="saved-only-text">儲存成功</div>
+      <button class="btn-close" onclick="closeSavedModal()">知道了</button>
     </div>
   </div>
 
@@ -387,8 +377,7 @@
     updateTodayBanner();
 
 
-    function openSavedModal(detailText) {
-      document.getElementById('savedModalDetail').textContent = detailText;
+    function openSavedModal() {
       document.getElementById('savedModal').classList.add('show');
     }
 
@@ -458,7 +447,7 @@
         document.getElementById('systolic').value = '';
         document.getElementById('diastolic').value = '';
         statusEl.textContent = `✅ 已儲存（${date} ${time}）`;
-        openSavedModal(`${date} ${time}\n收縮壓 ${systolic} / 舒張壓 ${diastolic}`);
+        openSavedModal();
       } catch (err) {
         statusEl.textContent = '❌ 儲存失敗：' + err.message;
       } finally {
